@@ -18,7 +18,7 @@ add_compile_options($<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-ffp-contract=off>
 include(FetchContent)
 FetchContent_Declare(JUCE
     GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
-    GIT_TAG 9.0.5
+    GIT_TAG 9.0.7
     GIT_SHALLOW ON)
 FetchContent_MakeAvailable(JUCE)
 # JUCE's helper-tool bootstrap sets the environment variable CMAKE_GENERATOR_PLATFORM inside this CMake process for
@@ -28,13 +28,13 @@ FetchContent_MakeAvailable(JUCE)
 unset(ENV{CMAKE_GENERATOR_PLATFORM})
 # A tag can be moved: build only from the commit it pointed to when chosen
 # (unless FETCHCONTENT_SOURCE_DIR_JUCE points at a JUCE of your own).
-set(CHANSAMPLER_JUCE_COMMIT d60b7a78030661574a615b586d9325ba7a7fa7dd)
+set(CHANSAMPLER_JUCE_COMMIT ae9ad0d7bc5f7a96d11c69b23c1560132aadb99a)
 if(NOT FETCHCONTENT_SOURCE_DIR_JUCE)
     find_package(Git REQUIRED)
     execute_process(COMMAND ${GIT_EXECUTABLE} rev-parse HEAD WORKING_DIRECTORY ${juce_SOURCE_DIR}
         OUTPUT_VARIABLE juce_commit OUTPUT_STRIP_TRAILING_WHITESPACE)
     if(NOT juce_commit STREQUAL CHANSAMPLER_JUCE_COMMIT)
-        message(FATAL_ERROR "JUCE 9.0.5 is at ${juce_commit}, expected ${CHANSAMPLER_JUCE_COMMIT}")
+        message(FATAL_ERROR "JUCE 9.0.7 is at ${juce_commit}, expected ${CHANSAMPLER_JUCE_COMMIT}")
     endif()
 endif()
 # JUCE's VST3 editor ignores the keys a host offers it (FL Studio's Ctrl+Z then never reaches the plug-in): patch it
@@ -50,7 +50,7 @@ option(CHANSAMPLER_CLAP "Build the CLAP plugins" ON)
 if(CHANSAMPLER_CLAP)
     FetchContent_Declare(clap_juce_extensions
         GIT_REPOSITORY https://github.com/free-audio/clap-juce-extensions.git
-        GIT_TAG 6bde108329ff9fc24404b79b8b397261a75cf6a8
+        GIT_TAG 6da5b6dc5b3c342c99409410c2251c3f95a0b761
         GIT_SUBMODULES_RECURSE ON)
     FetchContent_MakeAvailable(clap_juce_extensions)
 endif()
@@ -83,7 +83,7 @@ enable_testing()
 # Two of JUCE's recommended GCC / Clang warnings flag patterns this code uses on purpose: switches over a few cases
 # with a default, and exact float comparisons of values that are set, not computed. Linked after JUCE's warning
 # flags, so these come later and win. Our own code builds with 0 warnings on every platform; keep it so.
-# GCC 13's -Wdangling-reference (in -Wall) fires twice inside JUCE 9.0.5's LookAndFeel_V2 on a reference a
+# GCC 13's -Wdangling-reference (in -Wall) fires twice inside JUCE 9.0.7's LookAndFeel_V2 on a reference a
 # function returns into a temporary that outlives it; a false positive GCC 14 no longer reports and not our code,
 # so GCC alone drops that one warning. The flag exists only for C++, and JUCE's modules carry C sources, so the
 # language is part of the condition (44 cc1 lines otherwise).

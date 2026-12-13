@@ -118,8 +118,8 @@ reason and approval date, and `scripts/check_repo.py --release` passes.
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| Lint (`lint.yml`) | push to main, pull request, by hand | Markdown, YAML, actionlint with shellcheck, the shell scripts, `scripts/check_repo.py`; one Ubuntu job |
-| CI (`ci.yml`) | push to main and pull request (documents, `docs/`, null-test harnesses ignored), by hand | Linux, Windows, macOS: configure with the tools on and CLAP off, build `ci_targets`, zero warnings in the configure and build output, `ctest`, the render regression; Windows uploads editor screenshots |
+| Lint (`lint.yml`) | pull request, by hand | Markdown, YAML, actionlint with shellcheck, the shell scripts, `scripts/check_repo.py`; one Ubuntu job |
+| CI (`ci.yml`) | pull request (the build jobs skip themselves when only documents, `docs/` or null-test harnesses change), by hand, weekly on main | Linux, Windows, macOS with ccache (Windows through Ninja and MSVC): configure with the tools on and CLAP off, build `ci_targets`, zero warnings in the configure and build output, `ctest`, the render regression; Windows uploads editor screenshots |
 | Build and release (`release.yml`) | tag `v*`, by hand (artifacts only) | the tag's version checked against `CMakeLists.txt`; every format on three systems, zero warnings, `ctest`, pluginval at strictness 10, signing when the secrets exist, one installer per OS; on a pushed tag only: checksums, attestations, notes, the GitHub release |
 | Release checklist (`release-checklist.yml`) | creation of `release/x.y.z`, by hand with the version | opens the issue from `.github/RELEASE_CHECKLIST.md` once |
 | Landing page (`pages.yml`) | a published release, by hand | `scripts/make_site.py` to GitHub Pages (public repositories with Pages enabled) |
@@ -163,7 +163,7 @@ reason and approval date, and `scripts/check_repo.py --release` passes.
 | pluginval | 1.0.4, each system's archive checked by SHA-256 |
 | Inno Setup | 7.1.1, checked by SHA-256 |
 | The Azure signing tool (`sign`) | an exact version, stated with the other pins in `release.yml` |
-| markdownlint-cli2 | 0.24.1 |
+| markdownlint-cli2 | 0.24.2 |
 | yamllint | 1.38.0 |
 | actionlint | 1.7.12 |
 | Python for the lint job | 3.12 |
