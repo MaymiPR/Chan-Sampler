@@ -163,7 +163,7 @@ reason and approval date, and `scripts/check_repo.py --release` passes.
 | pluginval | 1.0.4, each system's archive checked by SHA-256 |
 | Inno Setup | 7.1.1, checked by SHA-256 |
 | The Azure signing tool (`sign`) | an exact version, stated with the other pins in `release.yml` |
-| markdownlint-cli2 | 0.24.1 |
+| markdownlint-cli2 | 0.24.2 |
 | yamllint | 1.38.0 |
 | actionlint | 1.7.12 |
 | Python for the lint job | 3.12 |
