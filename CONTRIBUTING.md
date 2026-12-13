@@ -133,10 +133,10 @@ pull requests wait for approval before CI runs.
 | `measurements/` | the measured data (kernels, matrices, curves, tables), published (approval recorded 2026-11-09); the null-test and measurement scripts made it and the code's constants cite it |
 | `tests/regress/` | the render regression's cases and golden renders |
 | `cmake/` | `PatchJuceVst3Keys.cmake` |
-| `scripts/` | `bump_version.py`, `release_notes.py`, `render_regress.py`, `make_site.py`, `check_repo.py`, `check.ps1`, `check.sh`, `build_native.py` (the null tests' native helpers into `build/native/`); `make_screenshots.py` (the screenshots from each plug-in's snapshot tool) |
+| `scripts/` | `bump_version.py`, `release_notes.py`, `render_regress.py`, `check_repo.py`, `check.ps1`, `check.sh`, `build_native.py` (the null tests' native helpers into `build/native/`); `make_screenshots.py` (the screenshots from each plug-in's snapshot tool) |
 | `packaging/` | the installers; `plugins.txt` lists the plug-in they hold |
 | `docs/` | the build guide, `branding/` (the banners, the icon and the social preview as SVG with their PNG exports, `colours.json`), `screenshots/` (`hero.png`, `chansampler.png`, `chansampler-<view>.png`) |
-| `.github/` | `workflows/` (Lint, CI, Build and release, Release checklist, Landing page), the issue forms, the pull request template, `RELEASE_CHECKLIST.md`, CODEOWNERS |
+| `.github/` | `workflows/` (Lint, CI, Build and release, Release checklist), the issue forms, the pull request template, `RELEASE_CHECKLIST.md`, CODEOWNERS |
 | `local.example.yaml` | the keys of `local.yaml` (git-ignored) for machine paths |
 
 ## Null tests

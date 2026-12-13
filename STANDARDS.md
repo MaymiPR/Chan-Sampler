@@ -17,8 +17,8 @@ starter a suite keeps in a version of its own is such a deviation, and `.sync-ex
 | `packaging/` | `plugins.txt` (`Target\|Product name\|PluginCode\|ManufacturerCode\|AU type\|Class stem`: the class stem is the last column, the one place the workflows and the scripts read it from), the Inno Setup script, `distribution.xml`, `install-linux.sh`, the INSTALL notes, THIRD-PARTY-NOTICES, ABOUT; the standalone apps unticked by default |
 | `tests/regress/` | the render regression: `jobs.txt` and `golden/*.f32` (in a suite of several, in `<Id>/` per plug-in target), the only place `scripts/render_regress.py`, CI and the local check read |
 | `docs/` | `BUILDING.md`, `branding/` (banners, icon, social preview, `colours.json`), `screenshots/` |
-| `scripts/` | `bump_version.py`, `release_notes.py`, `render_regress.py`, `make_site.py`, `check_repo.py`, `check.ps1`, `check.sh`; `make_screenshots.py` (`docs/screenshots/` from each plug-in's snapshot tool, the views in its `VIEWS`); `build_native.py` (the native null-test helpers into `build/native/`); `nulltest/` for a host the plug-ins share and `ref_state_lib.py` |
-| `.github/` | the five workflows (no `dependabot.yml`: the action pins are the starter's), the issue forms, the pull request template, `RELEASE_CHECKLIST.md`, CODEOWNERS |
+| `scripts/` | `bump_version.py`, `release_notes.py`, `render_regress.py`, `check_repo.py`, `check.ps1`, `check.sh`; `make_screenshots.py` (`docs/screenshots/` from each plug-in's snapshot tool, the views in its `VIEWS`); `build_native.py` (the native null-test helpers into `build/native/`); `nulltest/` for a host the plug-ins share and `ref_state_lib.py` |
+| `.github/` | the four workflows (no `dependabot.yml`: the action pins are the starter's), the issue forms, the pull request template, `RELEASE_CHECKLIST.md`, CODEOWNERS |
 
 Root files: `README.md` (purpose, contents, quick start, links), `LICENSE` (AGPL-3.0), `CONTRIBUTING.md`,
 `CLAUDE.md` (the short instructions for a session), `CHANGELOG.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`,
@@ -122,7 +122,6 @@ reason and approval date, and `scripts/check_repo.py --release` passes.
 | CI (`ci.yml`) | pull request (the build jobs skip themselves when only documents, `docs/` or null-test harnesses change), by hand, weekly on main | Linux, Windows, macOS with ccache (Windows through Ninja and MSVC): configure with the tools on and CLAP off, build `ci_targets`, zero warnings in the configure and build output, `ctest`, the render regression; Windows uploads editor screenshots |
 | Build and release (`release.yml`) | tag `v*`, by hand (artifacts only) | the tag's version checked against `CMakeLists.txt`; every format on three systems, zero warnings, `ctest`, pluginval at strictness 10, signing when the secrets exist, one installer per OS; on a pushed tag only: checksums, attestations, notes, the GitHub release |
 | Release checklist (`release-checklist.yml`) | creation of `release/x.y.z`, by hand with the version | opens the issue from `.github/RELEASE_CHECKLIST.md` once |
-| Landing page (`pages.yml`) | a published release, by hand | `scripts/make_site.py` to GitHub Pages (public repositories with Pages enabled) |
 
 ### Rules
 
@@ -131,8 +130,8 @@ reason and approval date, and `scripts/check_repo.py --release` passes.
 2. GitHub-owned actions only, pinned by commit SHA with the version in a comment. The starter owns the action
    pins: a suite receives a bump with the sync of the starter's files and keeps no `dependabot.yml`.
 3. `permissions: contents: read` at the top; `contents: write` only on the job that publishes a release, which also
-   holds `id-token` and `attestations` for the build provenance attestations; `pages` and `id-token` on the Pages
-   deploy; no other job has a write permission; `persist-credentials: false` on every checkout.
+   holds `id-token` and `attestations` for the build provenance attestations;
+   no other job has a write permission; `persist-credentials: false` on every checkout.
 4. `workflow_dispatch` on every workflow a person may run by hand; one concurrency group per workflow and ref; Lint
    and CI cancel the superseded run, Build and release never cancels and publishes only from a pushed tag whose
    version equals the one in `CMakeLists.txt`. Every job states a time limit (`timeout-minutes`).
@@ -183,7 +182,7 @@ reason and approval date, and `scripts/check_repo.py --release` passes.
    `<SuiteId>-x.y.z-Windows-Setup.exe`, `<SuiteId>-x.y.z-macOS.pkg`, `<SuiteId>-x.y.z-Linux.tar.gz`,
    `SHA256SUMS.txt`, the attestations and the notes; a `-rc.N` tag publishes a pre-release. A release run with any
    warning is a failed release: fix on main and re-run before the tag is pushed, or the tag is not pushed.
-7. The landing page deploys; the repository settings are confirmed; the checklist issue is closed.
+7. The repository settings are confirmed; the checklist issue is closed.
 8. A release that fails after the tag is fixed on main and shipped as the next patch version. A tag or a release is
    deleted only on approval, and never once a file has been downloaded.
 
