@@ -47,7 +47,8 @@ jobs:
           else
             VERSION="${REF#release/}"
           fi
-          if gh issue list --repo "$GITHUB_REPOSITORY" --search "\"Release $VERSION checklist\" in:title" --state open --json number --jq 'length' | grep -qv '^0$'; then
+          OPEN=$(gh issue list --repo "$GITHUB_REPOSITORY" --search "\"Release $VERSION checklist\" in:title" --state open --json number --jq 'length')
+          if [ "$OPEN" != 0 ]; then
             echo "an open checklist issue for $VERSION exists"; exit 0
           fi
           sed "s|{{VERSION}}|$VERSION|g; s|{{BRANCH}}|$REF|g" .github/RELEASE_CHECKLIST.md > body.md   # | as the delimiter: the branch has a slash
