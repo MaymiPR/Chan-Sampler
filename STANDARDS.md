@@ -146,7 +146,7 @@ reason and approval date, and `scripts/check_repo.py --release` passes.
    reads `ok`, `skipped`, `incomplete` or `fail` in the one CHECK line; a step that did not run is never `ok`. The
    scripts never install a tool: a missing one makes its step `incomplete`. The workflows are enabled when the repository becomes public.
 8. A workflow whose trigger can never fire in its repository is deleted, not disabled.
-9. A workflow beyond the five is a deviation, recorded in CONTRIBUTING.md (never here) with its trigger and purpose.
+9. A workflow beyond the four is a deviation, recorded in CONTRIBUTING.md (never here) with its trigger and purpose.
 10. Zero warnings. A CI or release run passes only when every job on every platform reports no compiler, linker,
     CMake, lint, actionlint, pluginval or workflow annotation warning. The build jobs and the local check scripts
     count warnings by one rule from the configure and the build output (lines matching a compiler, linker or MSBuild
