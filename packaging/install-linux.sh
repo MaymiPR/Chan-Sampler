@@ -26,7 +26,7 @@ mkdir -p "$V" "$C"
 for p in VST3/*.vst3; do
     [ -e "$p" ] || continue
     rm -rf "${V:?}/$(basename "$p")"
-    cp -r "$p" "$V/"
+    cp -R "$p" "$V/"
 done
 for p in CLAP/*.clap; do
     [ -e "$p" ] && cp "$p" "$C/"
