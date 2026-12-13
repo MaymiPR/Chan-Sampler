@@ -4,8 +4,12 @@
 # build output (STANDARDS.md, zero warnings; the rule and the inputs of scripts/check.ps1 and check.sh).
 # The build target is ci_targets: every plugin.cmake adds its VST3, tests and renderer to it (CMakeLists.txt), so a
 # new plug-in needs no change here. The Windows job keeps the editor screenshots as an artifact for 14 days.
-# Trigger: push to main and pull requests (not when only documents, docs/ or the null-test harnesses change), and by
-# hand (Actions > CI > Run workflow).
+# Trigger: pull requests (the build jobs skip themselves when only documents, docs/ or the null-test harnesses
+# change), by hand (Actions > CI > Run workflow), and once a week on main. A squash merge puts the tested pull
+# request on main, so a merge starts no second run; the weekly run keeps main's status and the compiler caches
+# current (a pull request restores the caches main saved, never another pull request's).
+# Compiler cache: ccache on every system, its folder kept by actions/cache per system; Windows builds with Ninja
+# and MSVC so the cache applies.
 # Runners: ubuntu-24.04, windows-latest, macos-15. Every job has a time limit: 120 minutes on Linux and macOS, 150 on
 # Windows. A suite of nine plug-ins builds for about 60 minutes on macOS, 80 on Linux and 85 on Windows.
 # Does not: build CLAP, AU or the installers, sign, or run pluginval and auval (release.yml does), or null against the
@@ -14,24 +18,10 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '**/nulltest/**'
-      - 'LICENSE'
-      - '.github/ISSUE_TEMPLATE/**'
-      - '.github/RELEASE_CHECKLIST.md'
   pull_request:
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '**/nulltest/**'
-      - 'LICENSE'
-      - '.github/ISSUE_TEMPLATE/**'
-      - '.github/RELEASE_CHECKLIST.md'
   workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'   # Mondays 05:17 UTC, on main
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -40,14 +30,72 @@ concurrency:
 permissions:
   contents: read
 
+# ccache, from the project's release page and checked by SHA-256 (https://github.com/ccache/ccache/releases/tag/v4.14.4).
+env:
+  CCACHE_VERSION: "4.14.4"
+  CCACHE_SHA256_LINUX: dbc51b98cf6813a9c46b410d1859a010043a20e161f762e483079f87af6f34ba
+  CCACHE_SHA256_MACOS: de1429cbcd37d761c5b01153aa99f6f7df7b9a6796d0bd6661bea72782954c72
+  CCACHE_SHA256_WINDOWS: e3084bd3660319dd27d561edb95e33a926b11ca1617985ea50ed8a2ec24fe80e
+  CCACHE_MAXSIZE: 2G
+  # CMake 3.17 and newer read these when it configures: every compile goes through ccache.
+  CMAKE_C_COMPILER_LAUNCHER: ccache
+  CMAKE_CXX_COMPILER_LAUNCHER: ccache
+
 jobs:
+  # Which files the pull request changes: when every one is a document, docs/ or a null-test harness, the build jobs
+  # are skipped (a skipped job counts as passed for a required check, which a workflow left out by paths-ignore does
+  # not). A run by hand or on the schedule always builds.
+  changes:
+    name: Code changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -z "$PR" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)' > changed.txt
+          if grep -vqE '\.md$|^docs/|(^|/)nulltest/|^LICENSE$|^\.github/ISSUE_TEMPLATE/' changed.txt; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+            echo "only documents, docs/ or null-test harnesses changed: the build jobs are skipped"
+          fi
+
   linux:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
         with:
           persist-credentials: false
+
+      - name: ccache
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o ccache.tar.xz "https://github.com/ccache/ccache/releases/download/v$CCACHE_VERSION/ccache-$CCACHE_VERSION-linux-x86_64-glibc.tar.xz"
+          echo "$CCACHE_SHA256_LINUX  ccache.tar.xz" | sha256sum -c -
+          tar -xJf ccache.tar.xz
+          echo "$RUNNER_TEMP/ccache-$CCACHE_VERSION-linux-x86_64-glibc" >> "$GITHUB_PATH"
+          echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-Linux-${{ hashFiles('CMakeLists.txt') }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-Linux-${{ hashFiles('CMakeLists.txt') }}-
+            ccache-Linux-
 
       - name: Dependencies
         run: |
@@ -82,7 +130,13 @@ jobs:
         if: hashFiles('tests/regress/**/golden/*.f32') != ''   # until the first goldens are committed there is nothing to compare
         run: xvfb-run -a python3 scripts/render_regress.py --build build
 
+      - name: ccache statistics
+        if: always()
+        run: ccache --show-stats
+
   windows:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: windows-latest
     timeout-minutes: 150
     steps:
@@ -90,9 +144,38 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: ccache
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'ccache.zip'
+          Invoke-WebRequest "https://github.com/ccache/ccache/releases/download/v$env:CCACHE_VERSION/ccache-$env:CCACHE_VERSION-windows-x86_64.zip" -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:CCACHE_SHA256_WINDOWS) { throw 'ccache.zip: SHA-256 differs from the pin' }
+          Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
+          Join-Path $env:RUNNER_TEMP "ccache-$env:CCACHE_VERSION-windows-x86_64" | Out-File $env:GITHUB_PATH -Append -Encoding utf8
+          "CCACHE_DIR=$(Join-Path $env:RUNNER_TEMP 'ccache')" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          "CCACHE_BASEDIR=$env:GITHUB_WORKSPACE" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: MSVC environment
+        # Ninja (which ccache needs; the Visual Studio generator bypasses a compiler launcher) runs cl.exe from the
+        # environment vcvars64.bat sets up, kept for the later steps.
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" > nul && set" | ForEach-Object {
+            if ($_ -match '^([^=]+)=(.*)$') { "$($Matches[1])=$($Matches[2])" | Out-File $env:GITHUB_ENV -Append -Encoding utf8 }
+          }
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-Windows-${{ hashFiles('CMakeLists.txt') }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-Windows-${{ hashFiles('CMakeLists.txt') }}-
+            ccache-Windows-
+
       - name: Configure
         shell: bash
-        run: cmake -B build -A x64 -DCHANSAMPLER_TOOLS=ON -DCHANSAMPLER_CLAP=OFF 2>&1 | tee build.log
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCHANSAMPLER_TOOLS=ON -DCHANSAMPLER_CLAP=OFF 2>&1 | tee build.log
 
       - name: Build
         shell: bash
@@ -116,6 +199,10 @@ jobs:
         if: hashFiles('tests/regress/**/golden/*.f32') != ''
         run: python scripts/render_regress.py --build build
 
+      - name: ccache statistics
+        if: always()
+        run: ccache --show-stats
+
       - name: Editor screenshots (artifact, not committed)
         continue-on-error: true
         shell: pwsh
@@ -138,12 +225,33 @@ jobs:
           retention-days: 14
 
   macos:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: macos-15
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
         with:
           persist-credentials: false
+
+      - name: ccache
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o ccache.tar.gz "https://github.com/ccache/ccache/releases/download/v$CCACHE_VERSION/ccache-$CCACHE_VERSION-darwin.tar.gz"
+          echo "$CCACHE_SHA256_MACOS  ccache.tar.gz" | shasum -a 256 -c -
+          tar -xzf ccache.tar.gz
+          echo "$RUNNER_TEMP/ccache-$CCACHE_VERSION-darwin" >> "$GITHUB_PATH"
+          echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-macOS-${{ hashFiles('CMakeLists.txt') }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-macOS-${{ hashFiles('CMakeLists.txt') }}-
+            ccache-macOS-
 
       - name: Configure
         # Ninja, as on Linux, runs one compile per core. The Makefile generator either sets no job limit (the
@@ -172,3 +280,7 @@ jobs:
       - name: Render regression
         if: hashFiles('tests/regress/**/golden/*.f32') != ''
         run: python3 scripts/render_regress.py --build build
+
+      - name: ccache statistics
+        if: always()
+        run: ccache --show-stats
