@@ -10,6 +10,8 @@
 
 ### Improved
 
+- **JUCE 9.0.7:** built on JUCE's latest security release, which hardens the reading of malformed GIF and SVG
+  images and FLAC, MP3, Vorbis, Opus and CAF files, and checks the data hosts pass to a plug-in.
 - **The view is saved:** the sheet, the Tools / Effects tab, the envelope target page and the sample view's zoom
   are saved with the project and with a preset, and come back with them.
 - **Sample view:** while a note plays, only the strip around the play bar is redrawn, and the wave is read only
