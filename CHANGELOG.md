@@ -26,7 +26,8 @@
   C++ of its own, every measured and fitted constant of the sound sits in one header, and the scripts against FL
   Studio sit in one folder named by purpose, with the measured data published in `measurements/`. The sound is
   unchanged: every render is byte-identical. [CONTRIBUTING.md](CONTRIBUTING.md) has the layout.
-- **CLAP:** the CLAP plug-in is built with a newer clap-juce-extensions (commit 6bde108329ff).
+- **CLAP:** the CLAP plug-in is built with a newer clap-juce-extensions (commit 6da5b6dc5b3c, CLAP 1.2.10); hosts
+  see the plug-in's bypass parameter as CLAP's bypass.
 - **Screenshots and branding:** the screenshots are the editor at its design size (100 %), with `hero.png` on the
   README; the icon and the social preview are drawn from the banner's mark as SVG, with PNG exports.
 
